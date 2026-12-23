@@ -34,7 +34,7 @@
     save();state.previous=positionKey(state.board);state.board=next;state.captures[String(state.turn)]+=taken;state.turn=-state.turn;state.passes=0;state.moves++;state.last={x,y,color:-state.turn};playSound('stone');render();if(config.mode==='ai'&&state.turn===WHITE&&!state.ended)window.setTimeout(aiMove,420);
   }
   function endGame(){if(state.ended||aiBusy||(config.mode==='ai'&&state.turn===WHITE))return;if(state.passes<1){toast('先虛手或與對手確認，再結束計分');return;}state.ended=true;render();showScore();}
-  function pass(byAI=false){if(state.ended||aiBusy||(!byAI&&config.mode==='ai'&&state.turn===WHITE))return;if(byAI){state.aiPasses++;if(state.aiPasses>=3){aiResign();return;}}save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else{render();if(config.mode==='ai'&&state.turn===WHITE)window.setTimeout(aiMove,420);}}
+  function pass(byAI=false){if(state.ended||aiBusy||(!byAI&&config.mode==='ai'&&state.turn===WHITE))return;if(byAI){state.aiPasses++;const tally=score();if(state.aiPasses>=3&&tally.black-tally.white>=20){aiResign();return;}}save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else{render();if(config.mode==='ai'&&state.turn===WHITE)window.setTimeout(aiMove,420);}}
   function score(){
     const owned={1:0,'-1':0},seen=new Set();
     for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(state.board[y][x]===EMPTY&&!seen.has(y*SIZE+x)){
