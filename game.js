@@ -33,6 +33,7 @@
     if(state.previous && positionKey(next)===state.previous){toast('劫：須先在別處應一手才能回提');return;}
     save();state.previous=positionKey(state.board);state.board=next;state.captures[String(state.turn)]+=taken;state.turn=-state.turn;state.passes=0;state.moves++;state.last={x,y,color:-state.turn};playSound('stone');render();if(config.mode==='ai'&&state.turn===WHITE&&!state.ended)window.setTimeout(aiMove,420);
   }
+  function endGame(){if(state.ended||aiBusy||(config.mode==='ai'&&state.turn===WHITE))return;if(state.passes<1){toast('先虛手或與對手確認，再結束計分');return;}state.ended=true;render();showScore();}
   function pass(byAI=false){if(state.ended||aiBusy||(!byAI&&config.mode==='ai'&&state.turn===WHITE))return;save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else{render();if(config.mode==='ai'&&state.turn===WHITE)window.setTimeout(aiMove,420);}}
   function score(){
     const owned={1:0,'-1':0},seen=new Set();
@@ -65,6 +66,7 @@
   function coordinates(e){const r=canvas.getBoundingClientRect(),{p,step}=geometry(),x=Math.round((e.clientX-r.left-p)/step),y=Math.round((e.clientY-r.top-p)/step);return x>=0&&x<SIZE&&y>=0&&y<SIZE?{x,y}:null;}
   canvas.addEventListener('pointermove',e=>{hover=coordinates(e);draw();});canvas.addEventListener('pointerleave',()=>{hover=null;draw();});canvas.addEventListener('click',e=>{const c=coordinates(e);if(c)play(c.x,c.y);});
   document.querySelector('#passBtn').onclick=pass;
+  document.querySelector('#finishBtn').onclick=endGame;
   document.querySelector('#undoBtn').onclick=()=>{const old=undoStack.pop();if(!old){toast('目前沒有可悔的棋');return;}state=old;render();};
   document.querySelector('#resetBtn').onclick=()=>{state={board:emptyBoard(),turn:BLACK,captures:{1:0,'-1':0},passes:0,moves:0,previous:null,last:null,ended:false};undoStack=[];render();toast('新棋局開始，黑棋先行');};
   function playSound(kind){if(!soundOn)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=kind==='stone'?175:310;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(kind==='stone'?.1:.06,audio.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.2);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.22);}catch{}}
