@@ -45,7 +45,7 @@
     const white=owned['-1']+state.board.flat().filter(v=>v===WHITE).length+KOMI;
     return {black,white,territory:owned};
   }
-  function showScore(){const s=score();toast(`終局計分｜黑 ${s.black}：白 ${s.white}（含貼目 ${KOMI}）`);}
+  function showScore(){const s=score(),result=document.querySelector('#result');document.querySelector('#finalBlack').textContent=s.black.toFixed(1).replace('.0','');document.querySelector('#finalWhite').textContent=s.white.toFixed(1).replace('.0','');const title=document.querySelector('#winnerTitle'),note=document.querySelector('#winnerNote');if(s.black>s.white){title.textContent='黑方勝';note.textContent=`黑方以 ${(s.black-s.white).toFixed(1)} 子領先`;}else if(s.white>s.black){title.textContent='白方勝';note.textContent=`白方以 ${(s.white-s.black).toFixed(1)} 子領先`;}else{title.textContent='平手';note.textContent='雙方分數相同';}result.classList.add('show');}
 
   function geometry(){const w=canvas.clientWidth,p=w*.065;return {w,p,step:(w-2*p)/(SIZE-1)};}
   function drawStone(x,y,color,alpha=1){const {p,step}=geometry(),cx=p+x*step,cy=p+y*step,r=step*.43,g=ctx.createRadialGradient(cx-r*.33,cy-r*.4,r*.05,cx,cy,r);
@@ -72,6 +72,7 @@
   document.querySelector('#soundToggle').onclick=()=>{soundOn=!soundOn;document.querySelector('#soundLabel').textContent=soundOn?'聲音開啟':'聲音關閉';document.querySelector('#soundIcon').textContent=soundOn?'♫':'♪';if(!soundOn){clearInterval(musicTimer);musicTimer=null;}else{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();playSound('pass');startMusic();}};
   const welcome=document.querySelector('#welcome'),setup=document.querySelector('#setup');document.querySelector('#enterBtn').onclick=()=>{welcome.classList.add('leaving');setTimeout(()=>{welcome.hidden=true;setup.classList.add('open');},650);};document.querySelector('#closeSetup').onclick=()=>setup.classList.remove('open');document.querySelector('#mode').onchange=e=>document.querySelector('#difficultyField').classList.toggle('disabled',e.target.value!=='ai');document.querySelector('#mode').dispatchEvent(new Event('change'));
   document.querySelector('#startGame').onclick=()=>{config={name:document.querySelector('#playerName').value.trim()||'棋手',mode:document.querySelector('#mode').value,difficulty:document.querySelector('#difficulty').value,hints:document.querySelector('#hints').checked,boardColor:document.querySelector('#boardColor').value,stoneColor:document.querySelector('#stoneColor').value};document.querySelector('#blackPlayer strong').textContent=config.name;document.querySelector('#whitePlayer strong').textContent=config.mode==='ai'?`AI · ${config.difficulty==='easy'?'簡單':config.difficulty==='hard'?'困難':'地獄'}`:'白方';document.body.dataset.board=config.boardColor;setup.classList.remove('open');render();if(config.hints)toast('提示：優先在中央與己方棋串附近佈局');};
+  document.querySelector('#resultClose').onclick=()=>document.querySelector('#result').classList.remove('show');document.querySelector('#resultNewGame').onclick=()=>{document.querySelector('#result').classList.remove('show');document.querySelector('#resetBtn').click();};
   function resizeCanvas(){const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
   new ResizeObserver(resizeCanvas).observe(canvas);render();
 })();
