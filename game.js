@@ -7,7 +7,7 @@
   const ui = Object.fromEntries(['status','moveNum','blackCaptures','whiteCaptures','blackPlayer','whitePlayer','lastMove','toast'].map(id => [id, document.getElementById(id)]));
   const emptyBoard = () => Array.from({length: SIZE}, () => Array(SIZE).fill(EMPTY));
   const clone = b => b.map(row => row.slice());
-  let state = { board: emptyBoard(), turn: BLACK, captures: {1:0,'-1':0}, passes:0, moves:0, previous:null, last:null, ended:false };
+  let state = { board: emptyBoard(), turn: BLACK, captures: {1:0,'-1':0}, passes:0, aiPasses:0, moves:0, previous:null, last:null, ended:false };
   let undoStack = [], hover = null, audio = null, musicTimer = null, soundOn = true;
   let config={name:'棋手',mode:'local',difficulty:'easy',hints:true,boardColor:'honey',stoneColor:'classic'},aiBusy=false;
   const neighbors = (x,y) => [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b]) => a>=0&&a<SIZE&&b>=0&&b<SIZE);
@@ -20,7 +20,7 @@
     return {stones,liberties:liberties.size};
   }
   function positionKey(board){return board.map(r=>r.join(',')).join(';');}
-  function save(){undoStack.push({board:clone(state.board),turn:state.turn,captures:{...state.captures},passes:state.passes,moves:state.moves,previous:state.previous,last:state.last&&{...state.last},ended:state.ended});}
+  function save(){undoStack.push({board:clone(state.board),turn:state.turn,captures:{...state.captures},passes:state.passes,aiPasses:state.aiPasses,moves:state.moves,previous:state.previous,last:state.last&&{...state.last},ended:state.ended});}
 
   function play(x,y){
     if(state.ended||state.board[y][x]!==EMPTY)return;
@@ -34,7 +34,7 @@
     save();state.previous=positionKey(state.board);state.board=next;state.captures[String(state.turn)]+=taken;state.turn=-state.turn;state.passes=0;state.moves++;state.last={x,y,color:-state.turn};playSound('stone');render();if(config.mode==='ai'&&state.turn===WHITE&&!state.ended)window.setTimeout(aiMove,420);
   }
   function endGame(){if(state.ended||aiBusy||(config.mode==='ai'&&state.turn===WHITE))return;if(state.passes<1){toast('先虛手或與對手確認，再結束計分');return;}state.ended=true;render();showScore();}
-  function pass(byAI=false){if(state.ended||aiBusy||(!byAI&&config.mode==='ai'&&state.turn===WHITE))return;save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else{render();if(config.mode==='ai'&&state.turn===WHITE)window.setTimeout(aiMove,420);}}
+  function pass(byAI=false){if(state.ended||aiBusy||(!byAI&&config.mode==='ai'&&state.turn===WHITE))return;if(byAI){state.aiPasses++;if(state.aiPasses>=3){aiResign();return;}}save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else{render();if(config.mode==='ai'&&state.turn===WHITE)window.setTimeout(aiMove,420);}}
   function score(){
     const owned={1:0,'-1':0},seen=new Set();
     for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(state.board[y][x]===EMPTY&&!seen.has(y*SIZE+x)){
@@ -71,7 +71,7 @@
   document.querySelector('#finishBtn').onclick=endGame;
   document.querySelector('#resignBtn').onclick=resign;
   document.querySelector('#undoBtn').onclick=()=>{const old=undoStack.pop();if(!old){toast('目前沒有可悔的棋');return;}state=old;render();};
-  document.querySelector('#resetBtn').onclick=()=>{state={board:emptyBoard(),turn:BLACK,captures:{1:0,'-1':0},passes:0,moves:0,previous:null,last:null,ended:false};undoStack=[];render();toast('新棋局開始，黑棋先行');};
+  document.querySelector('#resetBtn').onclick=()=>{state={board:emptyBoard(),turn:BLACK,captures:{1:0,'-1':0},passes:0,aiPasses:0,moves:0,previous:null,last:null,ended:false};undoStack=[];render();toast('新棋局開始，黑棋先行');};
   function playSound(kind){if(!soundOn)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=kind==='stone'?175:310;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(kind==='stone'?.1:.06,audio.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.2);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.22);}catch{}}
   function startMusic(){if(!audio||musicTimer||!soundOn)return;const notes=[196,246.94,293.66,246.94,174.61,220,261.63,220];let i=0;musicTimer=setInterval(()=>{if(!soundOn)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=notes[i++%notes.length];g.gain.value=.008;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+1.2);o.stop(audio.currentTime+1.25);},1100);}
   document.querySelector('#soundToggle').onclick=()=>{soundOn=!soundOn;document.querySelector('#soundLabel').textContent=soundOn?'聲音開啟':'聲音關閉';document.querySelector('#soundIcon').textContent=soundOn?'♫':'♪';if(!soundOn){clearInterval(musicTimer);musicTimer=null;}else{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();playSound('pass');startMusic();}};
