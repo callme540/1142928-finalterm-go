@@ -47,6 +47,7 @@
     return {black,white,territory:owned};
   }
   function showScore(){const s=score(),result=document.querySelector('#result');document.querySelector('#finalBlack').textContent=s.black.toFixed(1).replace('.0','');document.querySelector('#finalWhite').textContent=s.white.toFixed(1).replace('.0','');const title=document.querySelector('#winnerTitle'),note=document.querySelector('#winnerNote');if(s.black>s.white){title.textContent='黑方勝';note.textContent=`黑方以 ${(s.black-s.white).toFixed(1)} 子領先`;}else if(s.white>s.black){title.textContent='白方勝';note.textContent=`白方以 ${(s.white-s.black).toFixed(1)} 子領先`;}else{title.textContent='平手';note.textContent='雙方分數相同';}result.classList.add('show');}
+  function resign(){if(state.ended||aiBusy||(config.mode==='ai'&&state.turn===WHITE))return;if(!window.confirm(`${state.turn===BLACK?config.name:'白方'}確定認輸？`))return;state.ended=true;render();const winner=-state.turn;document.querySelector('#winnerTitle').textContent=winner===BLACK?'黑方勝':'白方勝';document.querySelector('#winnerNote').textContent=`${state.turn===BLACK?config.name:'白方'}認輸`;document.querySelector('#finalBlack').textContent='—';document.querySelector('#finalWhite').textContent='—';document.querySelector('.komi-note').textContent='本局以認輸結束';document.querySelector('#result').classList.add('show');}
 
   function geometry(){const w=canvas.clientWidth,p=w*.065;return {w,p,step:(w-2*p)/(SIZE-1)};}
   function drawStone(x,y,color,alpha=1){const {p,step}=geometry(),cx=p+x*step,cy=p+y*step,r=step*.43,g=ctx.createRadialGradient(cx-r*.33,cy-r*.4,r*.05,cx,cy,r);
@@ -67,6 +68,7 @@
   canvas.addEventListener('pointermove',e=>{hover=coordinates(e);draw();});canvas.addEventListener('pointerleave',()=>{hover=null;draw();});canvas.addEventListener('click',e=>{const c=coordinates(e);if(c)play(c.x,c.y);});
   document.querySelector('#passBtn').onclick=pass;
   document.querySelector('#finishBtn').onclick=endGame;
+  document.querySelector('#resignBtn').onclick=resign;
   document.querySelector('#undoBtn').onclick=()=>{const old=undoStack.pop();if(!old){toast('目前沒有可悔的棋');return;}state=old;render();};
   document.querySelector('#resetBtn').onclick=()=>{state={board:emptyBoard(),turn:BLACK,captures:{1:0,'-1':0},passes:0,moves:0,previous:null,last:null,ended:false};undoStack=[];render();toast('新棋局開始，黑棋先行');};
   function playSound(kind){if(!soundOn)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=kind==='stone'?175:310;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(kind==='stone'?.1:.06,audio.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.2);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.22);}catch{}}
