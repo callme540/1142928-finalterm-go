@@ -8,9 +8,18 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section class="welcome" id="welcome"><div class="welcome-mark">圍</div><p class="welcome-kicker">1142928 · FINAL TERM</p><h2>九路棋室</h2><p class="welcome-sub">一方小天地，靜候你的第一手。</p><span class="welcome-line"></span><button id="enterBtn">進入棋室 <b>↗</b></button></section>
 <main class="shell">
   <header class="top"><a class="brand" href="#"><span class="brand-mark">圍</span><span>九路棋室<small>9 × 9 GO STUDIO</small></span></a><div class="course">1142928 <i>·</i> FINAL TERM</div><button id="soundToggle" class="sound" aria-label="切換聲音"><span id="soundIcon">♫</span><span id="soundLabel">聲音開啟</span></button></header>
   <section class="intro"><div><div class="eyebrow"><span></span> A QUIET GAME OF GO</div><h1>落子之間，<em>自有天地。</em></h1><p>在九乘九的棋盤上，開始一場專注的對弈。</p></div><div class="round-tag">初學者棋局 <span>／</span> 01</div></section>
+  <section class="setup" id="setup"><div class="setup-head"><span class="eyebrow">YOUR TABLE · YOUR RULES</span><button id="closeSetup" aria-label="關閉設定">×</button></div><h2>準備好開始了嗎？</h2><p class="setup-desc">選好你的棋室方式，然後落下第一手。</p><div class="setup-grid">
+    <label class="field">你的名字<input id="playerName" maxlength="16" value="棋手" placeholder="輸入名字"></label>
+    <label class="field">對弈模式<select id="mode"><option value="local">雙人對弈</option><option value="ai">與 AI 對弈</option></select></label>
+    <label class="field" id="difficultyField">AI 難度<select id="difficulty"><option value="easy">簡單</option><option value="hard">困難</option><option value="hell">地獄</option></select></label>
+    <label class="field">棋盤色<select id="boardColor"><option value="honey">暖金木色</option><option value="dark">深色胡桃木</option><option value="jade">青玉色</option></select></label>
+    <label class="field">棋子色<select id="stoneColor"><option value="classic">經典黑白</option><option value="ink">墨綠與象牙</option><option value="plum">梅紫與月白</option></select></label>
+    <label class="check-field"><input id="hints" type="checkbox" checked><span><b>顯示下一步提示</b><small>需要時提示可落子的方向</small></span></label>
+  </div><button id="startGame" class="start-game">開始對弈 <span>→</span></button></section>
   <section class="layout">
    <div class="board-card"><div class="board-head"><div><span class="live-dot"></span><span id="status">黑棋回合</span></div><div class="turn-count">手數 <b id="moveNum">00</b></div></div><div class="board-wrap"><canvas id="board" aria-label="九路圍棋棋盤"></canvas><div class="toast" id="toast"></div></div><div class="board-foot"><span>按一下交叉點落子</span><span class="coordinates">A B C D E F G H J</span></div></div>
    <aside class="side"><div class="players"><div class="player active" id="blackPlayer"><div class="stone black"></div><div><small>BLACK</small><strong>黑方</strong></div><span class="playing">執子中</span></div><div class="player" id="whitePlayer"><div class="stone white"></div><div><small>WHITE</small><strong>白方</strong></div><span class="playing">執子中</span></div></div>
@@ -20,4 +29,4 @@
    <div class="keyline"><span>GO IS A GAME OF BALANCE</span><span>九路棋 · 9×9</span></div></aside>
   </section>
   <footer><span>黑先 · 交互落子 · 禁止自殺</span><span>TAKE A BREATH. PLACE A STONE.</span></footer>
-</main><script src="game.js"></script></body></html>
+</main><script src="game.js?v=setup1"></script></body></html>
