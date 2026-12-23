@@ -1,18 +1,72 @@
-const canvas=document.querySelector('#board'),ctx=canvas.getContext('2d'),N=9;
-let board=Array.from({length:N},()=>Array(N).fill(0)),turn=1,history=[],captures=[0,0],passes=0,last=null,hover=null,audio=null,musicTimer=null,soundOn=true;
-const names=['A','B','C','D','E','F','G','H','J'];
-function resize(){const dpr=devicePixelRatio||1,r=canvas.getBoundingClientRect();canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function geometry(){const w=canvas.clientWidth,p=w*.065,step=(w-2*p)/8;return{w,p,step}}
-function draw(){if(!canvas.clientWidth)return;const{w,p,step}=geometry();ctx.clearRect(0,0,w,w);const grad=ctx.createLinearGradient(0,0,w,w);grad.addColorStop(0,'#e6c784');grad.addColorStop(1,'#d9b66e');ctx.fillStyle=grad;ctx.fillRect(0,0,w,w);ctx.strokeStyle='#82683b';ctx.lineWidth=1;for(let i=0;i<N;i++){let q=p+i*step;ctx.beginPath();ctx.moveTo(p,q);ctx.lineTo(w-p,q);ctx.stroke();ctx.beginPath();ctx.moveTo(q,p);ctx.lineTo(q,w-p);ctx.stroke()}for(const x of [2,4,6])for(const y of [2,4,6]){ctx.beginPath();ctx.arc(p+x*step,p+y*step,Math.max(2,w*.006),0,Math.PI*2);ctx.fillStyle='#755c34';ctx.fill()}if(hover&&board[hover.y][hover.x]===0){stone(hover.x,hover.y,turn,.35)}for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(board[y][x])stone(x,y,board[y][x],1);if(last&&board[last.y][last.x]){ctx.beginPath();ctx.arc(p+last.x*step,p+last.y*step,Math.max(2.5,w*.012),0,Math.PI*2);ctx.fillStyle=board[last.y][last.x]===1?'#e4d6b8':'#718c71';ctx.fill()}}
-function stone(x,y,c,alpha=1){const{p,step}=geometry(),r=step*.43,g=ctx.createRadialGradient(p+x*step-r*.3,p+y*step-r*.38,r*.06,p+x*step,p+y*step,r);if(c===1){g.addColorStop(0,'#585b54');g.addColorStop(.42,'#272a25');g.addColorStop(1,'#10120f')}else{g.addColorStop(0,'#fff');g.addColorStop(.6,'#f1efe8');g.addColorStop(1,'#c9c5ba')}ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(p+x*step,p+y*step,r,0,Math.PI*2);ctx.fillStyle=g;ctx.shadowColor='#48391e55';ctx.shadowBlur=5;ctx.shadowOffsetY=2;ctx.fill();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.globalAlpha=1}
-function group(x,y,b,seen=new Set()){const k=y*9+x;if(seen.has(k))return{stones:[],lib:0};seen.add(k);let stones=[[x,y]],lib=0;for(const[xx,yy]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(xx>=0&&xx<9&&yy>=0&&yy<9){if(!b[yy][xx])lib++;else if(b[yy][xx]===b[y][x]&&!seen.has(yy*9+xx)){const g=group(xx,yy,b,seen);stones.push(...g.stones);lib+=g.lib}}return{stones,lib}}
-function sound(type){if(!soundOn)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=type==='stone'?190:330;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(type==='stone'?.12:.07,audio.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+(type==='stone'?.13:.22));o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.24)}catch{}}
-function music(){if(!soundOn||!audio)return;const notes=[196,246.94,293.66,246.94,174.61,220,261.63,220];let i=0;musicTimer=setInterval(()=>{if(!soundOn)return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=notes[i++%notes.length];g.gain.value=.012;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+1.35);o.stop(audio.currentTime+1.4)},920)}
-function snapshot(){history.push({board:board.map(r=>r.slice()),turn,captures:[...captures],passes,last:last&&{...last}})}
-function place(x,y){if(board[y][x])return;const b=board.map(r=>r.slice());b[y][x]=turn;let cap=0;for(const[xx,yy]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(xx>=0&&xx<9&&yy>=0&&yy<9&&b[yy][xx]===-turn){const g=group(xx,yy,b);if(!g.lib){g.stones.forEach(([a,z])=>b[z][a]=0);cap+=g.stones.length}}if(!group(x,y,b).lib){toast('這裡沒有氣，不能落子');return}snapshot();board=b;captures[turn===1?0:1]+=cap;passes=0;last={x,y};sound('stone');update();draw()}
-function update(){document.querySelector('#status').textContent=passes>=2?'雙方虛手・棋局結束':(turn===1?'黑棋回合':'白棋回合');document.querySelector('#moveNum').textContent=String(history.length).padStart(2,'0');document.querySelector('#blackCaptures').textContent=captures[0];document.querySelector('#whiteCaptures').textContent=captures[1];document.querySelector('#blackPlayer').classList.toggle('active',turn===1&&passes<2);document.querySelector('#whitePlayer').classList.toggle('active',turn===-1&&passes<2);document.querySelector('#lastMove').textContent=last?`${turn===1?'白':'黑'}方落於 ${names[last.x]}${9-last.y}`:passes?'雙方皆已虛手':'等待第一手落子';}
-function toast(t){const e=document.querySelector('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1400)}
-function coords(e){const r=canvas.getBoundingClientRect(),{p,step}=geometry(),x=Math.round((e.clientX-r.left-p)/step),y=Math.round((e.clientY-r.top-p)/step);if(x<0||x>8||y<0||y>8)return null;return{x,y}}
-canvas.addEventListener('pointermove',e=>{hover=coords(e);draw()});canvas.addEventListener('pointerleave',()=>{hover=null;draw()});canvas.addEventListener('click',e=>{const c=coords(e);if(c&&passes<2)place(c.x,c.y)});
-document.querySelector('#passBtn').onclick=()=>{if(passes>=2)return;snapshot();passes++;turn=-turn;sound('pass');update();draw();if(passes===2)toast('雙方虛手，棋局結束')};document.querySelector('#undoBtn').onclick=()=>{const s=history.pop();if(!s){toast('目前沒有可悔的棋');return}board=s.board;turn=s.turn;captures=s.captures;passes=s.passes;last=s.last;update();draw()};document.querySelector('#resetBtn').onclick=()=>{board=Array.from({length:9},()=>Array(9).fill(0));turn=1;history=[];captures=[0,0];passes=0;last=null;update();draw();toast('棋盤已整理好')};document.querySelector('#soundToggle').onclick=()=>{soundOn=!soundOn;document.querySelector('#soundLabel').textContent=soundOn?'聲音開啟':'聲音關閉';document.querySelector('#soundIcon').textContent=soundOn?'♫':'♪';if(!soundOn){clearInterval(musicTimer)}else{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound('pass');music()}};
-canvas.addEventListener('click',()=>{if(soundOn&&audio&&!musicTimer)music()},{once:true});window.addEventListener('resize',resize);resize();update();
+(() => {
+  'use strict';
+  const SIZE = 9, EMPTY = 0, BLACK = 1, WHITE = -1, KOMI = 6.5;
+  const LETTERS = ['A','B','C','D','E','F','G','H','J'];
+  const canvas = document.querySelector('#board');
+  const ctx = canvas.getContext('2d');
+  const ui = Object.fromEntries(['status','moveNum','blackCaptures','whiteCaptures','blackPlayer','whitePlayer','lastMove','toast'].map(id => [id, document.getElementById(id)]));
+  const emptyBoard = () => Array.from({length: SIZE}, () => Array(SIZE).fill(EMPTY));
+  const clone = b => b.map(row => row.slice());
+  let state = { board: emptyBoard(), turn: BLACK, captures: {1:0,'-1':0}, passes:0, moves:0, previous:null, last:null, ended:false };
+  let undoStack = [], hover = null, audio = null, musicTimer = null, soundOn = true;
+  const neighbors = (x,y) => [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b]) => a>=0&&a<SIZE&&b>=0&&b<SIZE);
+
+  // Flood fill a connected string and count distinct liberties (shared liberties count once).
+  function inspectString(board,x,y){
+    const color=board[y][x], queue=[[x,y]], stones=[], seen=new Set(), liberties=new Set();
+    while(queue.length){const [a,b]=queue.pop(), key=b*SIZE+a;if(seen.has(key))continue;seen.add(key);stones.push([a,b]);
+      for(const [nx,ny] of neighbors(a,b)){const cell=board[ny][nx], k=ny*SIZE+nx;if(cell===EMPTY)liberties.add(k);else if(cell===color&&!seen.has(k))queue.push([nx,ny]);}}
+    return {stones,liberties:liberties.size};
+  }
+  function positionKey(board){return board.map(r=>r.join(',')).join(';');}
+  function save(){undoStack.push({board:clone(state.board),turn:state.turn,captures:{...state.captures},passes:state.passes,moves:state.moves,previous:state.previous,last:state.last&&{...state.last},ended:state.ended});}
+
+  function play(x,y){
+    if(state.ended||state.board[y][x]!==EMPTY)return;
+    const next=clone(state.board); next[y][x]=state.turn; let taken=0;
+    const adjacent=new Set();
+    for(const [a,b] of neighbors(x,y)) if(next[b][a]===-state.turn) adjacent.add(b*SIZE+a);
+    for(const k of adjacent){const a=k%SIZE,b=Math.floor(k/SIZE);if(next[b][a]!==-state.turn)continue;const group=inspectString(next,a,b);if(group.liberties===0){for(const [gx,gy] of group.stones)next[gy][gx]=EMPTY;taken+=group.stones.length;}}
+    if(inspectString(next,x,y).liberties===0){toast('自殺手：落子後己方棋串沒有氣');return;}
+    // Simple ko: reject an immediate one-stone recreation of the position before the last move.
+    if(state.previous && positionKey(next)===state.previous){toast('劫：須先在別處應一手才能回提');return;}
+    save();state.previous=positionKey(state.board);state.board=next;state.captures[String(state.turn)]+=taken;state.turn=-state.turn;state.passes=0;state.moves++;state.last={x,y,color:-state.turn};playSound('stone');render();
+  }
+  function pass(){if(state.ended)return;save();state.previous=positionKey(state.board);state.last=null;state.passes++;state.turn=-state.turn;state.moves++;playSound('pass');if(state.passes>=2){state.ended=true;render();showScore();}else render();}
+  function score(){
+    const owned={1:0,'-1':0},seen=new Set();
+    for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(state.board[y][x]===EMPTY&&!seen.has(y*SIZE+x)){
+      const q=[[x,y]],region=[],border=new Set();seen.add(y*SIZE+x);
+      while(q.length){const [a,b]=q.pop();region.push([a,b]);for(const [nx,ny] of neighbors(a,b)){const c=state.board[ny][nx],k=ny*SIZE+nx;if(c===EMPTY&&!seen.has(k)){seen.add(k);q.push([nx,ny]);}else if(c!==EMPTY)border.add(c);}}
+      if(border.size===1){const c=[...border][0];owned[String(c)]+=region.length;}
+    }
+    const black=owned['1']+state.board.flat().filter(v=>v===BLACK).length;
+    const white=owned['-1']+state.board.flat().filter(v=>v===WHITE).length+KOMI;
+    return {black,white,territory:owned};
+  }
+  function showScore(){const s=score();toast(`終局計分｜黑 ${s.black}：白 ${s.white}（含貼目 ${KOMI}）`);}
+
+  function geometry(){const w=canvas.clientWidth,p=w*.065;return {w,p,step:(w-2*p)/(SIZE-1)};}
+  function drawStone(x,y,color,alpha=1){const {p,step}=geometry(),cx=p+x*step,cy=p+y*step,r=step*.43,g=ctx.createRadialGradient(cx-r*.33,cy-r*.4,r*.05,cx,cy,r);
+    if(color===BLACK){g.addColorStop(0,'#626760');g.addColorStop(.4,'#30342f');g.addColorStop(1,'#111511');}else{g.addColorStop(0,'#fff');g.addColorStop(.62,'#f1eee5');g.addColorStop(1,'#cbc6ba');}
+    ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=g;ctx.shadowColor='#49391e55';ctx.shadowBlur=5;ctx.shadowOffsetY=2;ctx.fill();ctx.restore();}
+  function draw(){const {w,p,step}=geometry();if(!w)return;ctx.clearRect(0,0,w,w);const wood=ctx.createLinearGradient(0,0,w,w);wood.addColorStop(0,'#e8cd91');wood.addColorStop(1,'#dcb96f');ctx.fillStyle=wood;ctx.fillRect(0,0,w,w);
+    ctx.strokeStyle='#80663b';ctx.lineWidth=Math.max(1,w/650);for(let i=0;i<SIZE;i++){const q=p+i*step;ctx.beginPath();ctx.moveTo(p,q);ctx.lineTo(w-p,q);ctx.stroke();ctx.beginPath();ctx.moveTo(q,p);ctx.lineTo(q,w-p);ctx.stroke();}
+    for(const x of [2,4,6])for(const y of [2,4,6]){ctx.beginPath();ctx.arc(p+x*step,p+y*step,Math.max(2,w*.006),0,Math.PI*2);ctx.fillStyle='#715832';ctx.fill();}
+    if(hover&&state.board[hover.y][hover.x]===EMPTY&&!state.ended)drawStone(hover.x,hover.y,state.turn,.34);
+    for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(state.board[y][x])drawStone(x,y,state.board[y][x]);
+    if(state.last){const cx=p+state.last.x*step,cy=p+state.last.y*step;ctx.beginPath();ctx.arc(cx,cy,Math.max(2.5,w*.012),0,Math.PI*2);ctx.fillStyle=state.last.color===BLACK?'#eee2c5':'#61785f';ctx.fill();}}
+  function update(){ui.status.textContent=state.ended?'棋局結束 · 雙方虛手':state.turn===BLACK?'黑棋回合':'白棋回合';ui.moveNum.textContent=String(state.moves).padStart(2,'0');ui.blackCaptures.textContent=state.captures['1'];ui.whiteCaptures.textContent=state.captures['-1'];ui.blackPlayer.classList.toggle('active',!state.ended&&state.turn===BLACK);ui.whitePlayer.classList.toggle('active',!state.ended&&state.turn===WHITE);
+    ui.lastMove.textContent=state.last?`${state.last.color===BLACK?'黑':'白'}方落於 ${LETTERS[state.last.x]}${SIZE-state.last.y}`:state.passes?`${state.passes===2?'雙方已虛手':'對手'} · 虛手`:'等待第一手落子';draw();}
+  function render(){update();}
+  let toastTimer;function toast(text){ui.toast.textContent=text;ui.toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove('show'),2300);}
+  function coordinates(e){const r=canvas.getBoundingClientRect(),{p,step}=geometry(),x=Math.round((e.clientX-r.left-p)/step),y=Math.round((e.clientY-r.top-p)/step);return x>=0&&x<SIZE&&y>=0&&y<SIZE?{x,y}:null;}
+  canvas.addEventListener('pointermove',e=>{hover=coordinates(e);draw();});canvas.addEventListener('pointerleave',()=>{hover=null;draw();});canvas.addEventListener('click',e=>{const c=coordinates(e);if(c)play(c.x,c.y);});
+  document.querySelector('#passBtn').onclick=pass;
+  document.querySelector('#undoBtn').onclick=()=>{const old=undoStack.pop();if(!old){toast('目前沒有可悔的棋');return;}state=old;render();};
+  document.querySelector('#resetBtn').onclick=()=>{state={board:emptyBoard(),turn:BLACK,captures:{1:0,'-1':0},passes:0,moves:0,previous:null,last:null,ended:false};undoStack=[];render();toast('新棋局開始，黑棋先行');};
+  function playSound(kind){if(!soundOn)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=kind==='stone'?175:310;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(kind==='stone'?.1:.06,audio.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.2);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.22);}catch{}}
+  function startMusic(){if(!audio||musicTimer||!soundOn)return;const notes=[196,246.94,293.66,246.94,174.61,220,261.63,220];let i=0;musicTimer=setInterval(()=>{if(!soundOn)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=notes[i++%notes.length];g.gain.value=.008;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+1.2);o.stop(audio.currentTime+1.25);},1100);}
+  document.querySelector('#soundToggle').onclick=()=>{soundOn=!soundOn;document.querySelector('#soundLabel').textContent=soundOn?'聲音開啟':'聲音關閉';document.querySelector('#soundIcon').textContent=soundOn?'♫':'♪';if(!soundOn){clearInterval(musicTimer);musicTimer=null;}else{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();playSound('pass');startMusic();}};
+  new ResizeObserver(draw).observe(canvas);render();
+})();
