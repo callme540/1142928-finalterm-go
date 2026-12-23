@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101713"><title>1142928_FinalTerm｜九路棋室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Serif+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top"><a class="brand" href="#"><span class="brand-mark">圍</span><span>九路棋室<small>9 × 9 GO STUDIO</small></span></a><div class="course">1142928 <i>·</i> FINAL TERM</div><button id="soundToggle" class="sound" aria-label="切換聲音"><span id="soundIcon">♫</span><span id="soundLabel">聲音開啟</span></button></header>
+  <section class="intro"><div><div class="eyebrow"><span></span> A QUIET GAME OF GO</div><h1>落子之間，<em>自有天地。</em></h1><p>在九乘九的棋盤上，開始一場專注的對弈。</p></div><div class="round-tag">初學者棋局 <span>／</span> 01</div></section>
+  <section class="layout">
+   <div class="board-card"><div class="board-head"><div><span class="live-dot"></span><span id="status">黑棋回合</span></div><div class="turn-count">手數 <b id="moveNum">00</b></div></div><div class="board-wrap"><canvas id="board" aria-label="九路圍棋棋盤"></canvas><div class="toast" id="toast"></div></div><div class="board-foot"><span>按一下交叉點落子</span><span class="coordinates">A B C D E F G H J</span></div></div>
+   <aside class="side"><div class="players"><div class="player active" id="blackPlayer"><div class="stone black"></div><div><small>BLACK</small><strong>黑方</strong></div><span class="playing">執子中</span></div><div class="player" id="whitePlayer"><div class="stone white"></div><div><small>WHITE</small><strong>白方</strong></div><span class="playing">執子中</span></div></div>
+   <div class="score-panel"><div class="section-title">棋局紀錄 <span>CAPTURED</span></div><div class="captures"><div><div class="mini-stone black"></div><span>黑方提子</span><b id="blackCaptures">0</b></div><div><div class="mini-stone white"></div><span>白方提子</span><b id="whiteCaptures">0</b></div></div><div class="last-move"><span class="last-icon">↳</span><span id="lastMove">等待第一手落子</span></div></div>
+   <div class="actions"><button class="primary" id="passBtn"><span>PASS</span> 虛手</button><button id="undoBtn"><span>↶</span> 悔棋</button><button id="resetBtn"><span>＋</span> 重新開始</button></div>
+   <div class="tip"><div class="tip-icon">✳</div><div><strong>小小提示</strong><p>圍住對手棋子，便能將它提走。棋子需保留至少一口氣才能落下。</p></div></div>
+   <div class="keyline"><span>GO IS A GAME OF BALANCE</span><span>九路棋 · 9×9</span></div></aside>
+  </section>
+  <footer><span>黑先 · 交互落子 · 禁止自殺</span><span>TAKE A BREATH. PLACE A STONE.</span></footer>
+</main><script src="game.js"></script></body></html>
